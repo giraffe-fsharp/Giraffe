@@ -250,17 +250,41 @@ module Core =
     /// <summary>
     /// Validates if a redirect URL is safe (prevents open redirect vulnerabilities).
     /// Allows only relative URLs or URLs with the same host.
+    /// Logic based on ASP.NET Core's <see href="https://github.com/dotnet/aspnetcore/blob/main/src/Shared/ResultsHelpers/SharedUrlHelper.cs">SharedUrlHelper.IsLocalUrl</see>.
     /// </summary>
     /// <param name="ctx">The HttpContext to get the request host from.</param>
     /// <param name="url">The URL to validate.</param>
     /// <returns>True if the URL is safe to redirect to, false otherwise.</returns>
     let isValidRedirectUrl (ctx: HttpContext) (url: string) =
+        let hasControlCharacter (s: string) =
+            // URLs may not contain ASCII control characters.
+            s |> Seq.exists Char.IsControl
+
         if String.IsNullOrWhiteSpace url then
             false
+
+        // Allows "/" or "/foo" but not "//" or "/\".
         elif url.StartsWith '/' then
-            true // Relative URL
+            // url is exactly "/"
+            if url.Length = 1 then
+                true
+            // url doesn't start with "//" or "/\"
+            elif url.[1] <> '/' && url.[1] <> '\\' then
+                hasControlCharacter url.[1..] |> not
+            else
+                false
+
+        // Allows "~/" or "~/foo" but not "~//" or "~/\".
         elif url.StartsWith "~/" then
-            true // App-relative URL
+            // url is exactly "~/"
+            if url.Length = 2 then
+                true
+            // url doesn't start with "~//" or "~/\"
+            elif url.[2] <> '/' && url.[2] <> '\\' then
+                hasControlCharacter url.[2..] |> not
+            else
+                false
+
         else
             match Uri.TryCreate(url, UriKind.Absolute) with
             | true, uri ->

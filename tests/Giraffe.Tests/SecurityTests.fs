@@ -152,6 +152,76 @@ let ``safeRedirectTo blocks empty or whitespace URLs`` () =
     }
 
 [<Fact>]
+let ``safeRedirectTo fails for //evil.com/phishing`` () =
+    let ctx = Substitute.For<HttpContext>()
+    let loggerFactory = Substitute.For<ILoggerFactory>()
+    let logger = Substitute.For<ILogger>()
+    loggerFactory.CreateLogger(Arg.Any<string>()).Returns logger |> ignore
+    let serviceProvider = Substitute.For<IServiceProvider>()
+
+    serviceProvider.GetService(typeof<ILoggerFactory>).Returns loggerFactory
+    |> ignore
+
+    ctx.RequestServices.Returns serviceProvider |> ignore
+    ctx.Response.Body <- new MemoryStream()
+    ctx.Request.Host <- HostString "example.com"
+
+    let app = safeRedirectTo false "//evil.com/phishing"
+
+    task {
+        let! result = app next ctx
+
+        match result with
+        | None -> assertFail "Expected handler to return context"
+        | Some ctx -> Assert.Equal(400, ctx.Response.StatusCode)
+    }
+
+[<Fact>]
+let ``safeRedirectTo fails for /\evil.com/phishing`` () =
+    let ctx = Substitute.For<HttpContext>()
+    let loggerFactory = Substitute.For<ILoggerFactory>()
+    let logger = Substitute.For<ILogger>()
+    loggerFactory.CreateLogger(Arg.Any<string>()).Returns logger |> ignore
+    let serviceProvider = Substitute.For<IServiceProvider>()
+
+    serviceProvider.GetService(typeof<ILoggerFactory>).Returns loggerFactory
+    |> ignore
+
+    ctx.RequestServices.Returns serviceProvider |> ignore
+    ctx.Response.Body <- new MemoryStream()
+    ctx.Request.Host <- HostString "example.com"
+
+    let app = safeRedirectTo false "/\\evil.com/phishing"
+
+    task {
+        let! result = app next ctx
+
+        match result with
+        | None -> assertFail "Expected handler to return context"
+        | Some ctx -> Assert.Equal(400, ctx.Response.StatusCode)
+    }
+
+[<Theory>]
+[<InlineData("/\t/evil.com")>]
+[<InlineData("/\n/evil.com")>]
+[<InlineData("~/\t/evil.com")>]
+[<InlineData("~/\n/evil.com")>]
+[<InlineData("~//evil.com")>]
+[<InlineData("~/\\evil.com")>]
+let ``isValidRedirectUrl blocks control characters and unsafe app-relative URLs`` (url: string) =
+    let ctx = Substitute.For<HttpContext>()
+    ctx.Request.Host <- HostString "example.com"
+    Assert.False(isValidRedirectUrl ctx url)
+
+[<Theory>]
+[<InlineData("/")>]
+[<InlineData("~/")>]
+let ``isValidRedirectUrl allows root URLs`` (url: string) =
+    let ctx = Substitute.For<HttpContext>()
+    ctx.Request.Host <- HostString "example.com"
+    Assert.True(isValidRedirectUrl ctx url)
+
+[<Fact>]
 let ``safeRedirectTo with permanent flag calls Redirect with true`` () =
     let ctx = Substitute.For<HttpContext>()
     ctx.Response.Body <- new MemoryStream()
