@@ -201,6 +201,26 @@ let ``safeRedirectTo fails for /\evil.com/phishing`` () =
         | Some ctx -> Assert.Equal(400, ctx.Response.StatusCode)
     }
 
+[<Theory>]
+[<InlineData("/\t/evil.com")>]
+[<InlineData("/\n/evil.com")>]
+[<InlineData("~/\t/evil.com")>]
+[<InlineData("~/\n/evil.com")>]
+[<InlineData("~//evil.com")>]
+[<InlineData("~/\\evil.com")>]
+let ``isValidRedirectUrl blocks control characters and unsafe app-relative URLs`` (url: string) =
+    let ctx = Substitute.For<HttpContext>()
+    ctx.Request.Host <- HostString "example.com"
+    Assert.False(isValidRedirectUrl ctx url)
+
+[<Theory>]
+[<InlineData("/")>]
+[<InlineData("~/")>]
+let ``isValidRedirectUrl allows root URLs`` (url: string) =
+    let ctx = Substitute.For<HttpContext>()
+    ctx.Request.Host <- HostString "example.com"
+    Assert.True(isValidRedirectUrl ctx url)
+
 [<Fact>]
 let ``safeRedirectTo with permanent flag calls Redirect with true`` () =
     let ctx = Substitute.For<HttpContext>()
