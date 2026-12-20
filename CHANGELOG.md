@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.1] - 2026-12-20
+
+### Fixed
+
+- [Improve the RoutingTests.Props.fs and more](https://github.com/giraffe-fsharp/Giraffe/pull/805) - Credits @64J0
+- [Enhance Giraffe's safe redirect](https://github.com/giraffe-fsharp/Giraffe/pull/815) - Credits @64J0
+
 ## [8.4.0] - 2026-11-12
 
 ### Added

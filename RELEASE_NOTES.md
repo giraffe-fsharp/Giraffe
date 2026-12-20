@@ -1,6 +1,11 @@
 Release Notes
 =============
 
+## 8.4.1 - 2026-12-20
+
+- [Improve the RoutingTests.Props.fs and more](https://github.com/giraffe-fsharp/Giraffe/pull/805) - Credits @64J0
+- [Enhance Giraffe's safe redirect](https://github.com/giraffe-fsharp/Giraffe/pull/815) - Credits @64J0
+
 ## 8.4.0 - 2026-11-12
 
 - [feat: add forVerbs to endpoint routing](https://github.com/giraffe-fsharp/Giraffe/pull/795) - Credits @shaktimaan00
